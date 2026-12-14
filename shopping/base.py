@@ -1625,6 +1625,10 @@ class ShoppingIntegrationTestBase(BaseIntegrationTest):
     context: dict[str, Any] | None = None,
   ) -> Any:
     """Create a checkout session and return the response JSON."""
+    # Fulfillment is an optional extension: a business that does not
+    # advertise it (digital goods, services) takes no fulfillment block and
+    # has no option to select.
+    select_fulfillment = select_fulfillment and self.advertises_fulfillment()
     create_payload = self.create_checkout_payload(
       quantity=quantity,
       item_id=item_id,
@@ -1886,6 +1890,17 @@ class ShoppingIntegrationTestBase(BaseIntegrationTest):
       f" got: {response.text[:500]}",
     )
 
+  def advertises_fulfillment(self) -> bool:
+    """Return whether the business advertises the fulfillment extension.
+
+    Without a discovery profile the suite assumes it does, as before.
+    """
+    if self.server_profile is None:
+      return True
+    return self.server_profile.supports_capability(
+      "dev.ucp.shopping.fulfillment"
+    )
+
   def ensure_fulfillment_ready(
     self, checkout_id: str, context: Any | None = None
   ) -> Any:
@@ -1918,7 +1933,7 @@ class ShoppingIntegrationTestBase(BaseIntegrationTest):
         "selected_option_id"
       )
 
-    if is_ready(checkout_data):
+    if not self.advertises_fulfillment() or is_ready(checkout_data):
       return checkout_data
 
     checkout_obj = f_models.Checkout(**checkout_data)

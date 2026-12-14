@@ -34,6 +34,7 @@ from shopping.fulfillment import fulfillment_test
 from tests.strict_store import StrictStore, failure, wired
 
 CHECKOUT = "dev.ucp.shopping.checkout"
+FULFILLMENT = "dev.ucp.shopping.fulfillment"
 
 ADDRESSES = [
   {
@@ -84,12 +85,19 @@ def fixtures(*, credentials: bool) -> dict:
 
 
 def profile(version: str, checkout: str | None = None) -> UcpProfile:
-  """Return a server profile of a release, with a checkout capability."""
+  """Return a server profile of a release, with checkout and fulfillment.
+
+  The store these tests drive ships what it sells, so it advertises the
+  fulfillment extension too.
+  """
   return UcpProfile(
     {
       "ucp": {
         "version": version,
-        "capabilities": {CHECKOUT: [{"version": checkout or version}]},
+        "capabilities": {
+          CHECKOUT: [{"version": checkout or version}],
+          FULFILLMENT: [{"version": version}],
+        },
       }
     }
   )
